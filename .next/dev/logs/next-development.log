@@ -1,0 +1,87 @@
+[00:00:00.761] Server  LOG     ✓ Ready in 503ms
+[00:00:07.013] Server  LOG     [laywj8] ✅ فایل در استوریج rhyno ذخیره شد
+[00:00:07.385] Server  LOG     📡 Analyzing Bank Statement directly with AI (Conditional Logic)...
+[00:00:07.465] Browser LOG     ✅ اطلاعات در دیتابیس آروان ذخیره شد
+[00:00:46.681] Server  LOG     🔍 AI Detected Header Account: 0364507742001
+[00:00:46.683] Server  LOG     🎯 Host Bank Resolved: بانک ملی مراغه (طرح مهربانی) (DL: 200036)
+[00:00:46.683] Server  LOG     ✅ AI Extracted 15 items.
+[00:00:56.643] Server  LOG     matchAccountByDescriptionAI "{ \"found\": true, \"code\": \"621105\", \"reason\": \"کارمزد ساتنا = هزینه کارمزد خدمات بانکی (طبق قاعده 3)\" }"
+[00:00:56.644] Server  LOG     🧠 Arvan AI Match Fixed: نامشخص => هزینه کارمزد خدمات بانکی                  (621105)
+[00:00:57.778] Server  LOG     matchAccountByDescriptionAI "{\"found\": true, \"code\": \"نامشخص\", \"reason\": \"Counterparty exactly matches 'نامشخص' — priority rule 2, select unnamed/unknown party immediately.\"}"
+[00:00:58.554] Server  LOG     matchAccountByDescriptionAI "{\"found\": true, \"code\": \"621105\", \"reason\": \"کارمزد بانکی (کارمزد ساتنا) - مطابق قاعده انتخاب حساب هزینه کارمزد؛ طرف حساب 'نامشخص' در لیست موجود نیست.\"}"
+[00:00:58.554] Server  LOG     🧠 Arvan AI Match Fixed: نامشخص => هزینه کارمزد خدمات بانکی                  (621105)
+[00:00:59.623] Server  LOG     matchAccountByDescriptionAI "{\"found\": true, \"code\": \"621105\", \"reason\": \"کارمزد ساتنا => هزینه کارمزد خدمات بانکی (621105). طرف حساب 'نامشخص' در لیست موجود نبود.\"}"
+[00:00:59.624] Server  LOG     🧠 Arvan AI Match Fixed: نامشخص => هزینه کارمزد خدمات بانکی                  (621105)
+[00:01:00.714] Server  LOG     matchAccountByDescriptionAI "{\"found\": false, \"code\": \"\", \"reason\": \"طرف حساب ذکر شده 'نامشخص' است، اما در فهرست حساب‌های موجود موردی با این نام وجود ندارد.\"}"
+[00:01:01.207] Server  LOG     matchAccountByDescriptionAI "{ \"found\": true, \"code\": \"621105\", \"reason\": \"کارمزد خدمات بانکی (کارمزد ساتنا) مطابق قانون ۳ — هزینه کارمزد انتخاب شد.\" }"
+[00:01:01.208] Server  LOG     🧠 Arvan AI Match Fixed: نامشخص => هزینه کارمزد خدمات بانکی                  (621105)
+[00:01:01.474] Server  LOG     matchAccountByDescriptionAI "{\"found\": true, \"code\": \"211014\", \"reason\": \"حواله خروجی به حساب شرکت (پرداخت به تأمین‌کننده) ⇒ ثبت علیه حسابهای پرداختنی (حساب پرداختنی)\"}"
+[00:01:01.475] Server  LOG     🧠 Arvan AI Match Fixed: نامشخص => حسابهای پرداختنی (211014)
+[00:01:02.034] Server  LOG     matchAccountByDescriptionAI "{\"found\": true, \"code\": \"111401\", \"reason\": \"واریز توسط شخص حقیقی (امین امین) و طرف حساب نامشخص — ثبت در حساب دریافتنی (حساب مشتری)؛ از انتخاب حساب بانک/نقد خودداری شد.\"}"
+[00:01:02.034] Server  LOG     🧠 Arvan AI Match Fixed: نامشخص => حساب دریافتنی (111401)
+[00:01:02.388] Server  LOG     matchAccountByDescriptionAI "{\"found\": true, \"code\": \"211014\", \"reason\": \"حواله به شرکت (طرف نامشخص) — انتخاب حسابهای پرداختنی به‌عنوان طرف حساب مناسب\"}"
+[00:01:02.389] Server  LOG     🧠 Arvan AI Match Fixed: نامشخص => حسابهای پرداختنی (211014)
+[00:01:03.972] Server  LOG     matchAccountByDescriptionAI "{ \"found\": true, \"code\": \"111411\", \"reason\": \"واریزی از طرف نامشخص — استفاده از 'سایر حسابها واسناد دریافتنی' به‌عنوان طرف حساب موقت\" }"
+[00:01:03.973] Server  LOG     🧠 Arvan AI Match Fixed: نامشخص => سایر حسابها واسناد دریافتنی                         (111411)
+[00:01:04.631] Server  LOG     matchAccountByDescriptionAI "{\"found\": false, \"code\": \"\", \"reason\": \"طرف حساب برابر 'نامشخص' است اما گزینه‌ای با این نام در فهرست کاندیداها موجود نیست؛ اطلاعات ناکافی برای انتخاب طرف حساب.\"}"
+[00:01:04.832] Server  LOG     matchAccountByDescriptionAI "{\"found\":false,\"code\":\"\",\"reason\":\"طرف حساب برابر \\\"نامشخص\\\" است و در لیست ارائه‌شده حسابی با این عنوان وجود ندارد؛ انتخاب طرف حساب ممکن نیست.\"}"
+[00:01:08.668] Server  LOG     matchAccountByDescriptionAI "{\"found\": true, \"code\": \"111410\", \"reason\": \"برداشت توسط شخص حقیقی → ثبت به عنوان مساعده/بدهی به کارکنان (سایر حسابهای دریافتنی-مساعده کارکنان)\"}"
+[00:01:08.669] Server  LOG     🧠 Arvan AI Match Fixed: نامشخص => سایر حسابهای دریافتنی -مساعده کارکنان (111410)
+[00:01:11.755] Server  LOG     matchAccountByDescriptionAI "{ \"found\": true, \"code\": \"211014\", \"reason\": \"حواله به شرکت (پرداخت به طرف تجاری) — ثبت در حساب‌های پرداختنی (طرف حساب نامشخص)\" }"
+[00:01:11.756] Server  LOG     🧠 Arvan AI Match Fixed: نامشخص => حسابهای پرداختنی (211014)
+[00:01:12.699] Server  LOG     matchAccountByDescriptionAI "{\"found\": true, \"code\": \"921201\", \"reason\": \"Counterparty is 'نامشخص' (unknown) — use طرف حساب انتظامی به عهده شرکت (suspense) per Rule 2.\"}"
+[00:01:12.700] Server  LOG     🧠 Arvan AI Match Fixed: نامشخص => طرف حساب انتظامی به عهده شرکت (921201)
+[00:01:21.870] Server  LOG     ⚠️ Using SQL Fallback for: بهرام مرجانی (Core: بهرام مرجانی)
+[00:01:22.006] Server  LOG     ✅ Algo Verified SQL: "بهرام مرجانی" => "بهرام مرجانی"
+[00:01:22.051] Server  LOG     🔄 [ARVAN_DB_ACTION] Starting submission for 1 groups...
+[00:01:22.115] Browser LOG     🤖 Auto-submitting to Rahkaran...
+[00:01:22.820] Server  LOG     🚀 STARTING FULL PROCESS FOR DATE: 1404/11/18 | BankDL: 200036
+[00:01:22.821] Server  LOG     🔄 [ARVAN_DB_ACTION] submitDailyVoucher. Date: 1404/11/18, Type: deposit
+[00:01:22.822] Server  LOG     📅 Search Date: 2026-02-07
+[00:01:22.864] Server  LOG     📤 Sending to Rahkaran Sync System...
+[00:01:22.864] Server  LOG     
+---------------------------------------------------
+[00:01:22.864] Server  LOG     🚀 STARTING PIPELINE (PARALLEL FAST MODE)
+[00:01:22.865] Server  LOG     ---------------------------------------------------
+[00:01:30.076] Server  LOG     ✅ Header: "گردش عملیات بانکی مورخ 1404/11/18"
+[00:01:30.076] Server  LOG     ⚡ Processing 3 items simultaneously...
+[00:01:45.558] Server  LOG     matchAccountByDescriptionAI "{\"found\": false, \"code\": \"\", \"reason\": \"طرف حساب 'نامشخص' است و در فهرست نامی مطابقت ندارد؛ حساب 'وجوه در راه' نیز موجود نیست.\"}"
+[00:01:50.534] Server  LOG     ⚠️ Using SQL Fallback for: امین امین (Core: امین امین)
+[00:01:50.617] Server  LOG     ✅ Algo Verified SQL: "امین امین" => "امین امین نیا"
+[00:01:52.820] Server  LOG     🤖 AI Extracted Number: 0104813180001
+[00:02:05.897] Server  LOG     ⚠️ Using SQL Fallback for: امین امین (Core: امین امین)
+[00:02:06.033] Server  LOG     ✅ Algo Verified SQL: "امین امین" => "امین امین نیا"
+[00:02:06.035] Server  LOG     📋 DECISION REPORT: "[\n  {\n    \"Name\": \"امین امین\",\n    \"Decision\": \"000002\",\n    \"Mapped\": \"امین امین نیا\",\n    \"Desc\": \"بابت امین امین نیا - حساب دریافتنی - واریزی امین امین\"\n  },\n  {\n    \"Name\": \"امین امین\",\n    \"Decision\": \"000002\",\n    \"Mapped\": \"امین امین نیا\",\n    \"Desc\": \"بابت امین امین نیا - سایر حسابها واسناد دریافتنی - واریزی امین امین\"\n  },\n  {\n    \"Name\": \"نامشخص\",\n    \"Decision\": \"200001\",\n    \"Mapped\": \"بانک ملی شعبه مرکزی مراغه\",\n    \"Desc\": \"بابت بانک ملی شعبه مرکزی مراغه - انتقالی از شماره حساب بنک ملی ۰۱۰۴۸۱۳۱۸۰۰۰۱\"\n  }\n]"
+[00:02:06.522] Server  LOG     🔄 [ARVAN_DB_ACTION] submitDailyVoucher. Date: 1404/11/18, Type: withdrawal
+[00:02:06.523] Server  LOG     📅 Search Date: 2026-02-07
+[00:02:06.573] Server  LOG     📤 Sending to Rahkaran Sync System...
+[00:02:06.573] Server  LOG     
+---------------------------------------------------
+[00:02:06.574] Server  LOG     🚀 STARTING PIPELINE (PARALLEL FAST MODE)
+[00:02:06.574] Server  LOG     ---------------------------------------------------
+[00:02:16.891] Server  LOG     ✅ Header: "گردش عملیات بانکی مورخ 1404/11/18"
+[00:02:16.892] Server  LOG     ⚡ Processing 12 items simultaneously...
+[00:02:25.732] Server  LOG     matchAccountByDescriptionAI "{\"found\": true, \"code\": \"211014\", \"reason\": \"طرف حساب برابر 'حسابهای پرداختنی' است؛ مطابق قاعده اولویت انتخاب شد\"}"
+[00:02:25.732] Server  LOG     🧠 Arvan AI Match Fixed: حسابهای پرداختنی => حسابهای پرداختنی (211014)
+[00:02:29.726] Server  LOG     matchAccountByDescriptionAI "{ \"found\": true, \"code\": \"211014\", \"reason\": \"پرداخت ساتنا به تامین‌کننده 'معروف صنعت آذربایجان' — مربوط به حسابهای پرداختنی (طرف حساب فروشنده)\" }"
+[00:02:29.727] Server  LOG     🧠 Arvan AI Match Fixed: معروف صنعت آذربایجان => حسابهای پرداختنی (211014)
+[00:02:30.690] Server  LOG     matchAccountByDescriptionAI "{\"found\": true, \"code\": \"211014\", \"reason\": \"پرداخت ساتنا به آذر بام عایق کار — مرتبط با حسابهای پرداختنی\"}"
+[00:02:30.690] Server  LOG     🧠 Arvan AI Match Fixed: آذر بام عایق کار => حسابهای پرداختنی (211014)
+[00:02:35.579] Server  LOG     matchAccountByDescriptionAI "{\"found\": true, \"code\": \"211014 - حسابهای پرداختنی\", \"reason\": \"حواله ساتنا به آقای بهرام مرجانی — پرداخت به شخص ثالث؛ ثبت در حساب پرداختنی (طرف حساب)\"}"
+[00:03:19.078] Server  LOG     ⚠️ Using SQL Fallback for: بهرام مرجانی (Core: بهرام مرجانی)
+[00:03:19.368] Server  LOG     ✅ Algo Verified SQL: "بهرام مرجانی" => "بهرام مرجانی"
+[00:03:28.088] Server  LOG     ⚠️ Using SQL Fallback for: امین امین نیا (Core: امین امین نیا)
+[00:03:28.246] Server  LOG     ✅ Algo Verified SQL: "امین امین نیا" => "امین امین نیا"
+[00:03:32.607] Server  LOG     ⚠️ Using SQL Fallback for: امین امین نیا (Core: امین امین نیا)
+[00:03:32.774] Server  LOG     ✅ Algo Verified SQL: "امین امین نیا" => "امین امین نیا"
+[00:03:33.749] Server  LOG     ⚠️ Using SQL Fallback for: امین امین نیا (Core: امین امین نیا)
+[00:03:33.838] Server  LOG     ✅ Algo Verified SQL: "امین امین نیا" => "امین امین نیا"
+[00:03:38.248] Server  LOG     ⚠️ Using SQL Fallback for: امین امین نیا (Core: امین امین نیا)
+[00:03:38.252] Server  LOG     🤖 AI Decision: {
+  "decision": "SELECTED_CODE",
+  "code": "602076",
+  "name": "بهرام مرجانی",
+  "reason": "تطابق نام با کاندید موجود (Name Match). شواهدی مبنی بر کارمند بودن وجود ندارد تا قاعده تنخواه (111003) اعمال شود؛ انتقال ساتنا نیز کارمزد محسوب نمی‌شود."
+}
+[00:03:38.337] Server  LOG     ✅ Algo Verified SQL: "امین امین نیا" => "امین امین نیا"
+[00:03:38.341] Server  LOG     📋 DECISION REPORT: "[\n  {\n    \"Name\": \"بهرام مرجانی\",\n    \"Decision\": \"602076\",\n    \"Mapped\": \"بهرام مرجانی\",\n    \"Desc\": \"بابت بهرام مرجانی - حواله ساتنا به آقای بهرام مرجانی\"\n  },\n  {\n    \"Name\": \"هزینه کارمزد خدمات بانکی\",\n    \"Decision\": \"621105\",\n    \"Mapped\": \"هزینه کارمزد بانکی\",\n    \"Desc\": \"بابت هزینه کارمزد بانکی - هزینه کارمزد خدمات بانکی - کارمزد ساتنا\"\n  },\n  {\n    \"Name\": \"امین امین نیا\",\n    \"Decision\": \"000002\",\n    \"Mapped\": \"امین امین نیا\",\n    \"Desc\": \"بابت امین امین نیا - برداشت امین امین نیا\"\n  },\n  {\n    \"Name\": \"امین امین نیا\",\n    \"Decision\": \"000002\",\n    \"Mapped\": \"امین امین نیا\",\n    \"Desc\": \"بابت امین امین نیا - سایر حسابهای دریافتنی -مساعده کارکنان - برداشت امین امین نیا\"\n  },\n  {\n    \"Name\": \"حسابهای پرداختنی\",\n    \"Decision\": \"211014\",\n    \"Mapped\": \"حسابهای پرداختنی\",\n    \"Desc\": \"بابت حسابهای پرداختنی - حسابهای پرداختنی - حواله ساتنا به حساب شرکت بیان طرح معماران\"\n  },\n  {\n    \"Name\": \"هزینه کارمزد خدمات بانکی\",\n    \"Decision\": \"621105\",\n    \"Mapped\": \"هزینه کارمزد بانکی\",\n    \"Desc\": \"بابت هزینه کارمزد بانکی - هزینه کارمزد خدمات بانکی - کارمزد ساتنا\"\n  },\n  {\n    \"Name\": \"امین امین نیا\",\n    \"Decision\": \"000002\",\n    \"Mapped\": \"امین امین نیا\",\n    \"Desc\": \"بابت امین امین نیا - برداشت امین امین نیا\"\n  },\n  {\n    \"Name\": \"معروف صنعت آذربایجان\",\n    \"Decision\": \"211014\",\n    \"Mapped\": \"حسابهای پرداختنی\",\n    \"Desc\": \"بابت حسابهای پرداختنی - حسابهای پرداختنی - حواله ساتنا به شرکت معروف صنعت آذربایجان\"\n  },\n  {\n    \"Name\": \"هزینه کارمزد خدمات بانکی\",\n    \"Decision\": \"621105\",\n    \"Mapped\": \"هزینه کارمزد بانکی\",\n    \"Desc\": \"بابت هزینه کارمزد بانکی - هزینه کارمزد خدمات بانکی - کارمزد ساتنا\"\n  },\n  {\n    \"Name\": \"آذر بام عایق کار\",\n    \"Decision\": \"211014\",\n    \"Mapped\": \"حسابهای پرداختنی\",\n    \"Desc\": \"بابت حسابهای پرداختنی - حسابهای پرداختنی - حواله ساتنا به شرکت آذر بام عایق کار\"\n  },\n  {\n    \"Name\": \"هزینه کارمزد خدمات بانکی\",\n    \"Decision\": \"621105\",\n    \"Mapped\": \"هزینه کارمزد بانکی\",\n    \"Desc\": \"بابت هزینه کارمزد بانکی - هزینه کارمزد خدمات بانکی - کارمزد ساتنا\"\n  },\n  {\n    \"Name\": \"امین امین نیا\",\n    \"Decision\": \"000002\",\n    \"Mapped\": \"امین امین نیا\",\n    \"Desc\": \"بابت امین امین نیا - طرف حساب انتظامی به عهده - برداشت امین امین نیا\"\n  }\n]"

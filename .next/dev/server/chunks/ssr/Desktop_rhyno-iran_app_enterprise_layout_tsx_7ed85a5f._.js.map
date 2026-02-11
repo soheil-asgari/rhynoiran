@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 4, "column": 0}, "map": {"version":3,"sources":["file:///C:/Users/soheil/Desktop/rhyno-iran/app/enterprise/layout.tsx"],"sourcesContent":["// app/enterprise/layout.tsx\n\n// نیازی به ایمپورت ThemeProvider یا Toaster نیست چون در RootLayout وجود دارند\nimport \"@/app/globals.css\"\n\nexport default function EnterpriseLayout({\n  children\n}: {\n  children: React.ReactNode\n}) {\n  return (\n    // فقط استایل‌های کلی مربوط به بخش سازمانی را اینجا می‌دهیم\n    <div className=\"min-h-screen w-full bg-gray-50 font-sans text-gray-900 dark:bg-[#0f1018] dark:text-gray-100\">\n      {children}\n    </div>\n  )\n}\n"],"names":[],"mappings":"AAAA,4BAA4B;AAE5B,8EAA8E;;;;;;;;AAG/D,SAAS,iBAAiB,EACvC,QAAQ,EAGT;IACC,OACE,2DAA2D;kBAC3D,0QAAC;QAAI,WAAU;kBACZ;;;;;;AAGP"}}]
+}
