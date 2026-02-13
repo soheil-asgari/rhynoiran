@@ -1,24 +1,21 @@
 "use server"
-import { env } from '@xenova/transformers';
+import { env } from "@xenova/transformers"
 
 // اصلاح تنظیمات برای جلوگیری از کرش در ویندوز
-if (typeof window === 'undefined') {
-  env.allowLocalModels = true;
-  env.useBrowserCache = false;
+if (typeof window === "undefined") {
+  env.allowLocalModels = true
+  env.useBrowserCache = false
 
   // این خط بسیار حیاتی است:
-  env.backends.onnx.wasm.proxy = false;
-  env.backends.onnx.wasm.numThreads = 1;
+  env.backends.onnx.wasm.proxy = false
+  env.backends.onnx.wasm.numThreads = 1
 
-  // اضافه کردن این خط برای جلوگیری از ساخت ورکر جدید
-  (env as any).allowRemoteModels = true;
+    // اضافه کردن این خط برای جلوگیری از ساخت ورکر جدید
+    ; (env as any).allowRemoteModels = true
 }
 
-
-import { cookies } from "next/headers"
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { pool } from "@/lib/db";
-import OpenAI from 'openai';
+import { cookies } from "next/headers"
 
 import { revalidatePath } from "next/cache"
 import DateObject from "react-date-object"
@@ -33,15 +30,51 @@ import {
   generateCleanDescription
 } from "@/lib/services/bankIntelligence"
 import { findAccountCode } from "@/lib/services/rahkaran"
-import { geminiClient, AI_MODELS, gpt5Client, embeddingClient } from "@/lib/arvanapi";
+
+import {
+  geminiClient,
+  AI_MODELS,
+  gpt5Client,
+  embeddingClient
+} from "@/lib/arvanapi"
+
+export async function savePaymentRequestAction(data: any) {
+  const query = `
+    INSERT INTO payment_requests 
+    (workspace_id, receipt_image_url, supplier_name, description, amount, status, payment_date, type)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+  `;
+  const values = [
+    data.workspaceId, data.fileUrl, data.supplierName,
+    data.description, data.amount, data.status,
+    data.paymentDate, data.type
+  ];
+  await pool.query(query, values);
+}
 
 
-// const WINDOWS_SERVER_URL = "http://185.226.119.248:8005/ocr";
+
+async function fetchWithTimeout(resource: string, options: any = {}) {
+  const { timeout = 25000 } = options // تایم اوت ۲۵ ثانیه‌ای
+
+  const controller = new AbortController()
+  const id = setTimeout(() => controller.abort(), timeout)
+
+  try {
+    const response = await fetch(resource, {
+      ...options,
+      signal: controller.signal
+    })
+    clearTimeout(id)
+    return response
+  } catch (error) {
+    clearTimeout(id)
+    throw error
+  }
+}
 
 const PROXY_URL = process.env.RAHKARAN_PROXY_URL
 const PROXY_KEY = process.env.RAHKARAN_PROXY_KEY
-
-
 
 
 export interface SinglePageResult {
@@ -109,7 +142,7 @@ export async function analyzeSinglePage(
     const aiResponse = await withRetry(
       async () => {
         return await geminiClient.chat.completions.create({
-          model: AI_MODELS.GEMINI_PRO, // مدل قدرتمند برای درک پیچیده
+          model: AI_MODELS.GEMINI_PRO,
 
           messages: [
             {
@@ -141,15 +174,17 @@ export async function analyzeSinglePage(
 
            
 
-            2. **VETO RULE (مانده):** You MUST ignore the "مانده" (Balance) column. Do NOT extract its value as a transaction amount under any circumstance.
+            2. **VETO RULE (Balance):** Ignore the "Balance" column.
+            3. **PARTY EXTRACTION:** Look for names after keywords like "به آقای", "به خانم", "به حساب شرکت", "واریزی توسط". 
+            - CRITICAL: Do NOT return accounting titles like "موجودی بانک" as a party name. 
+            - If a person/company name is mentioned, return THAT as 'partyName'.
+           
+
+            4. **HANDWRITING & METADATA:** Look closely for handwritten notes (متن‌های دست‌نویس) and faint text (e.g., payer/payee names or transfer reasons). You MUST append any such found text to the 'description' field.
 
            
 
-            3. **HANDWRITING & METADATA:** Look closely for handwritten notes (متن‌های دست‌نویس) and faint text (e.g., payer/payee names or transfer reasons). You MUST append any such found text to the 'description' field.
-
-           
-
-            4. **Data Quality:** Extract "شماره سند/پیگیری" as tracking_code. Remove all separators (commas, dots, etc.) from numbers. Ensure no transaction amount is 0 unless the row is truly empty.
+            5. **Data Quality:** Extract "شماره سند/پیگیری" as tracking_code. Remove all separators (commas, dots, etc.) from numbers. Ensure no transaction amount is 0 unless the row is truly empty.
 
           CRITICAL NEW RULE (HANDWRITING):
 - Look specifically for HANDWRITTEN notes on the statement row (usually describing the nature of transaction).
@@ -379,22 +414,30 @@ export async function analyzeSinglePage(
 // تابع کمکی برای استخراج نام (همان که قبلا دادم)
 function extractNameFromDesc(desc: string): string | null {
   if (!desc) return null
+
+  // پاکسازی کلمات نویز قبل از استخراج
+  const cleanDesc = desc.replace(/موجودی بانکهای ریالی|شبا|ساتنا|پایا/g, " ")
+
   const keywords = [
     "فرستنده:",
     "گیرنده:",
     "به نام",
-    "شرکت",
-    "فروشگاه",
-    "آقای",
-    "خانم",
+    "به آقای",
+    "به خانم",
+    "توسط",
+    "واریز از",
+    "واریز به",
     "در وجه"
   ]
+
   for (const key of keywords) {
-    if (desc.includes(key)) {
-      const parts = desc.split(key)
+    if (cleanDesc.includes(key)) {
+      const parts = cleanDesc.split(key)
       if (parts.length > 1) {
-        let nameCandidate = parts[1].trim().split(" ").slice(0, 5).join(" ")
-        nameCandidate = nameCandidate.split(/[\-\/]/)[0].trim()
+        // استخراج حداکثر ۳ کلمه بعد از کلمه کلیدی
+        let nameCandidate = parts[1].trim().split(" ").slice(0, 3).join(" ")
+        // حذف کاراکترهای اضافی
+        nameCandidate = nameCandidate.replace(/[()\-]/g, "").trim()
         if (nameCandidate.length > 2) return nameCandidate
       }
     }
@@ -436,35 +479,35 @@ function getSafeDate(inputDate: string | undefined): string {
 // ------------------------------------------------------------------
 // 2. Helper Functions
 // ------------------------------------------------------------------
-// async function findOfficerForCustomer(
-//     supabase: any,
-//     workspaceId: string,
-//     customerName: string
-// ) {
-//     // ۱. دریافت اطلاعات از جدول مپینگ (شامل موبایل اکسل)
-//     const { data: mapping } = await supabase
-//         .from("customer_mappings")
-//         .select("officer_email, officer_phone, group_name") // ✅ دریافت officer_phone
-//         .eq("workspace_id", workspaceId)
-//         .ilike("customer_name", customerName)
-//         .maybeSingle()
+async function findOfficerForCustomer(
+  supabase: any,
+  workspaceId: string,
+  customerName: string
+) {
+  // ۱. دریافت اطلاعات از جدول مپینگ (شامل موبایل اکسل)
+  const { data: mapping } = await supabase
+    .from("customer_mappings")
+    .select("officer_email, officer_phone, group_name") // ✅ دریافت officer_phone
+    .eq("workspace_id", workspaceId)
+    .ilike("customer_name", customerName)
+    .maybeSingle()
 
-//     if (!mapping?.officer_email) return null
+  if (!mapping?.officer_email) return null
 
-//     // ۲. پیدا کردن ID کاربر از روی ایمیل
-//     const { data: profile } = await supabase
-//         .from("profiles")
-//         .select("user_id, phone") // دریافت تلفن پروفایل هم برای احتیاط
-//         .eq("username", mapping.officer_email)
-//         .maybeSingle()
+  // ۲. پیدا کردن ID کاربر از روی ایمیل
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("user_id, phone") // دریافت تلفن پروفایل هم برای احتیاط
+    .eq("username", mapping.officer_email)
+    .maybeSingle()
 
-//     return {
-//         officerId: profile?.user_id,
-//         groupName: mapping.group_name,
-//         // ✅ اولویت با شماره اکسل است، اگر نبود شماره پروفایل
-//         officerPhone: mapping.officer_phone || profile?.phone
-//     }
-// }
+  return {
+    officerId: profile?.user_id,
+    groupName: mapping.group_name,
+    // ✅ اولویت با شماره اکسل است، اگر نبود شماره پروفایل
+    officerPhone: mapping.officer_phone || profile?.phone
+  }
+}
 
 // ------------------------------------------------------------------
 // 3. Submit Transactions (Fixed: returns IDs)
@@ -488,8 +531,8 @@ export async function submitDayComplete(
 
   // ✅ تابع کمکی داخلی برای مدیریت تلاش مجدد (Retry Loop)
   const processWithRetry = async (type: "deposit" | "withdrawal") => {
-    const maxAttempts = 5 // ۵ بار تلاش
-    const delayMs = 10000 // ۱۰ ثانیه وقفه
+    const maxAttempts = 3 // کاهش از 5 به 3
+    const delayMs = 2000
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
@@ -663,22 +706,24 @@ export async function submitGroupedTransactions(
   };
 }
 
+
 export async function submitDailyVoucher(
   date: string,
   workspaceId: string,
   type: "deposit" | "withdrawal",
   hostBankDL: string | null
 ) {
-  console.log(`🔄 [ARVAN_DB_ACTION] submitDailyVoucher. Date: ${date}, Type: ${type}`);
+  console.log(
+    `🔄 [FINANCE_ACTION] submitDailyVoucher called. Input Date: ${date}, Type: ${type}`
+  )
 
-  const finalBankDL = hostBankDL;
+  const finalBankDL = hostBankDL
 
   try {
-    // ۱. تبدیل تاریخ شمسی به میلادی برای کوئری
-    const searchDate = getSafeDate(date);
-    console.log(`📅 Search Date: ${searchDate}`);
+    // ✅ تبدیل تاریخ ورودی (شمسی) به میلادی برای جستجو در دیتابیس
+    const searchDate = getSafeDate(date)
+    console.log(`📅 Converting date for search: ${date} -> ${searchDate}`)
 
-    // ۲. دریافت داده‌ها از دیتابیس آروان (جایگزین Supabase Select)
     const selectQuery = `
             SELECT * FROM public.payment_requests 
             WHERE workspace_id = $1 
@@ -694,15 +739,22 @@ export async function submitDailyVoucher(
       return { success: false, error: `تراکنشی برای تاریخ ${date} یافت نشد.` };
     }
 
-    // ۳. فیلتر کردن و آماده‌سازی داده‌ها (منطق قبلی شما حفظ شده)
-    const validRequests = requests.filter(r => Number(r.amount) > 0);
+    // ✅ فیلتر کردن آیتم‌های مبلغ صفر (مانند فایل‌های آپلود شده)
+    const validRequests = requests.filter(r => Number(r.amount) > 0)
 
     if (validRequests.length === 0) {
-      return { success: false, error: `تراکنش معتبری (با مبلغ) یافت نشد.` };
+      console.warn(
+        `⚠️ All transactions have 0 amount (probably uploads). Skipping.`
+      )
+      return { success: false, error: `تراکنش معتبری (با مبلغ) یافت نشد.` }
     }
 
-    const totalAmount = validRequests.reduce((sum, r) => sum + Number(r.amount), 0);
-    const typeFarsi = type === "deposit" ? "واریز" : "برداشت";
+    // 2. آماده‌سازی داده خام
+    const totalAmount = validRequests.reduce(
+      (sum, r) => sum + Number(r.amount),
+      0
+    )
+    const typeFarsi = type === "deposit" ? "واریز" : "برداشت"
 
     const payload = {
       description: `سند تجمیعی ${typeFarsi} - مورخ ${date}`,
@@ -714,6 +766,7 @@ export async function submitDailyVoucher(
       items: validRequests.map(r => ({
         partyName: r.counterparty || r.supplier_name || "نامشخص",
         amount: Number(r.amount),
+        // ✅ استفاده از تابع تمیزکننده شرح
         desc: generateCleanDescription(
           r.description || "",
           r.counterparty || r.supplier_name || "",
@@ -721,16 +774,18 @@ export async function submitDailyVoucher(
         ),
         tracking: r.tracking_code || ""
       }))
-    };
+    }
 
-    console.log("📤 Sending to Rahkaran Sync System...");
+    console.log(
+      "📤 [FINANCE_ACTION] Sending Payload to Rahkaran:",
+      JSON.stringify(payload, null, 2)
+    )
 
-    // ۴. ارسال به سیستم راهکاران
-    const rahkaranRes = await syncToRahkaranSystem(payload);
+    // 3. ارسال به تابع هوشمند
+    const rahkaranRes = await syncToRahkaranSystem(payload)
 
-    if (!rahkaranRes.success) throw new Error(rahkaranRes.error);
+    if (!rahkaranRes.success) throw new Error(rahkaranRes.error)
 
-    // ۵. آپدیت دیتابیس آروان (جایگزین Supabase Update)
     const requestIds = validRequests.map(r => r.id);
     const updateQuery = `
             UPDATE public.payment_requests 
@@ -775,7 +830,9 @@ export async function verifyAndSettleRequest(
   invoiceUrl: string,
   warehouseUrl: string
 ) {
-  console.log(`🔄 [ARVAN_DB_ACTION] verifyAndSettleRequest for ID: ${requestId}`);
+  console.log(
+    `🔄 [FINANCE_ACTION] verifyAndSettleRequest called for ID: ${requestId}`
+  )
 
   try {
     // ۱. دریافت اطلاعات درخواست از دیتابیس آروان
@@ -803,41 +860,64 @@ export async function verifyAndSettleRequest(
         };
       }
     }
+    // --- بخش AI Audit ---
+    // (اینجا کد audit شما می‌تواند فعال باشد)
 
-    // ۳. آماده‌سازی داده‌ها برای ارسال به راهکاران
-    const partyName = request.counterparty || request.supplier_name || "نامشخص";
-    const safeAmount = Number(request.amount) || 0;
-    const typeFarsi = request.type === "deposit" ? "واریز" : "برداشت";
-    const docDescription = `سند سیستمی ${typeFarsi} وجه - کد رهگیری: ${request.tracking_code || "---"}`;
-    const safeDate = request.payment_date || new Date().toISOString().split("T")[0];
+    const partyName = request.counterparty || request.supplier_name || "نامشخص"
+    const safeAmount = Number(request.amount) || 0
+    const typeFarsi = request.type === "deposit" ? "واریز" : "برداشت"
+    const docDescription = `سند سیستمی ${typeFarsi} وجه - کد رهگیری: ${request.tracking_code || "---"}`
+    const safeDate =
+      request.payment_date || new Date().toISOString().split("T")[0]
+    const rawItems = [
+      {
+        partyName: partyName,
+        amount: safeAmount,
+        desc: request.description || "",
+        tracking: request.tracking_code || ""
+      }
+    ]
 
-    const rawItems = [{
-      partyName: partyName,
-      amount: safeAmount,
-      desc: request.description || "",
-      tracking: request.tracking_code || ""
-    }];
+    console.log(
+      "📤 [FINANCE_ACTION] Sending Single Transaction Payload to Rahkaran:",
+      JSON.stringify(
+        {
+          mode: request.type === "deposit" ? "deposit" : "withdrawal",
+          description: docDescription,
+          totalAmount: safeAmount,
+          items: rawItems
+        },
+        null,
+        2
+      )
+    )
 
-    // ۴. ارسال به سیستم راهکاران با قابلیت تلاش مجدد
+    // Call the sync function (Rahkaran Proxy)
     const rahkaranRes = await withRetry(
       async () => {
+        console.log("🔄 Connecting to Rahkaran Proxy...")
         return await syncToRahkaranSystem({
           mode: request.type === "deposit" ? "deposit" : "withdrawal",
           description: docDescription,
           totalAmount: safeAmount,
           items: rawItems,
           date: safeDate,
-          workspaceId: workspaceId
-        });
+          workspaceId: workspaceId // ✅✅✅ این خط را اضافه کنید
+        })
       },
       3,
       2000
-    );
+    )
+
+    console.log(
+      "📥 [FINANCE_ACTION] Response from Rahkaran (Single):",
+      rahkaranRes
+    )
 
     if (!rahkaranRes.success)
-      throw new Error(`Rahkaran Proxy Error: ${rahkaranRes.error}`);
+      throw new Error(`Rahkaran Proxy Error: ${rahkaranRes.error}`)
 
-    // ۵. آپدیت وضعیت درخواست در دیتابیس آروان
+    // Update Supabase record
     const updateQuery = `
             UPDATE public.payment_requests 
             SET invoice_url = $1, 
@@ -858,7 +938,6 @@ export async function verifyAndSettleRequest(
       requestId
     ]);
 
-    // ۶. اطلاع‌رسانی پیامکی به کارشناس مربوطه
     if (request.assigned_user_id) {
       const profileQuery = `SELECT phone FROM public.profiles WHERE user_id = $1 LIMIT 1;`;
       const { rows: profiles } = await pool.query(profileQuery, [request.assigned_user_id]);
@@ -868,18 +947,23 @@ export async function verifyAndSettleRequest(
       }
     }
 
+
+    // ✅ Correction: Return full details for UI
     return {
       success: true,
       approved: true,
       reason: rahkaranRes.docId,
-      docId: rahkaranRes.docId,
-      party: rahkaranRes.party,
-      sl: rahkaranRes.sl
-    };
-
+      docId: rahkaranRes.docId, // Explicitly return docId
+      party: rahkaranRes.party, // Return the party name found by SQL
+      sl: rahkaranRes.sl // Return the SL code found by SQL
+    }
   } catch (error: any) {
-    console.error("❌ [FINANCE_ACTION] Verify/Settle Error:", error.message);
-    return { success: false, error: error.message };
+    console.error("❌ [FINANCE_ACTION] Verify/Settle Error:", error.message)
+    // Log detailed error for debugging
+    if (error.message.includes("Rahkaran Proxy Error")) {
+      console.error("Detailed Proxy Error:", JSON.stringify(error, null, 2))
+    }
+    return { success: false, error: error.message }
   }
 }
 
@@ -929,6 +1013,7 @@ export async function completeRequestDocs(
     return { success: false, error: error.message };
   }
 }
+
 export async function addRequestNote(requestId: string, noteText: string) {
   const proxyUrl = process.env.RAHKARAN_PROXY_URL
   const proxyKey = process.env.RAHKARAN_PROXY_KEY
@@ -1131,6 +1216,7 @@ export async function approveUnspecifiedDocument(
     return { success: false, error: err.message };
   }
 }
+
 
 // app/actions/finance-actions.ts
 function sanitizeSql(text: string | null): string {
@@ -1352,7 +1438,7 @@ export async function analyzeInvoice(fileUrl: string) {
     const mimeType = fileUrl.toLowerCase().endsWith(".pdf")
       ? "application/pdf"
       : "image/jpeg"
-
+    //net error
     const response = await gpt5Client.chat.completions.create({
       model: AI_MODELS.GPT5_MINI, // مدل مناسب و سریع
       messages: [
@@ -1389,19 +1475,4 @@ export async function analyzeInvoice(fileUrl: string) {
     console.error("Invoice OCR Error:", error)
     return { success: false, error: error.message }
   }
-}
-
-
-export async function savePaymentRequestAction(data: any) {
-  const query = `
-    INSERT INTO payment_requests 
-    (workspace_id, receipt_image_url, supplier_name, description, amount, status, payment_date, type)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-  `;
-  const values = [
-    data.workspaceId, data.fileUrl, data.supplierName,
-    data.description, data.amount, data.status,
-    data.paymentDate, data.type
-  ];
-  await pool.query(query, values);
 }

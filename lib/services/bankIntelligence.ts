@@ -1,9 +1,12 @@
-
-import { geminiClient, AI_MODELS, gpt5Client, embeddingClient, gpt5 } from "@/lib/arvanapi";
 import { pool } from "@/lib/db";
 
-
-
+import {
+  geminiClient,
+  AI_MODELS,
+  gpt5Client,
+  embeddingClient,
+  gpt5
+} from "@/lib/arvanapi"
 
 
 export interface SmartRuleResult {
@@ -308,9 +311,6 @@ export function detectBankInfoByNumber(
   return DEFAULT
 }
 
-
-
-// تابع کمکی برای محاسبه شباهت کسینوسی در حافظه
 function cosineSimilarity(vecA: number[], vecB: number[]) {
   let dotProduct = 0;
   let mA = 0;
@@ -322,6 +322,7 @@ function cosineSimilarity(vecA: number[], vecB: number[]) {
   }
   return dotProduct / (Math.sqrt(mA) * Math.sqrt(mB));
 }
+
 
 export async function findBestEntitiesByEmbedding(
   searchText: string,
@@ -371,7 +372,6 @@ export async function findBestEntitiesByEmbedding(
     return [];
   }
 }
-
 const GENERIC_WORDS = new Set([
   "شرکت",
   "موسسه",
@@ -639,7 +639,7 @@ export async function detectFeeWithAI(
   if (amount < 500000) {
     try {
       const aiRes = await gpt5Client.chat.completions.create({
-        model: AI_MODELS.GPT5_MINI,
+        model: "openai/gpt-5-mini",
         messages: [
           {
             role: "system",
@@ -727,12 +727,12 @@ export async function matchAccountByDescriptionAI(
     // ---------------------------------------------------------
     // اگر این‌ها در لیست باشند، AI همیشه "موجودی بانک" را انتخاب می‌کند چون کلماتش شبیه تراکنش است.
     const query = `
-      SELECT code, title, account_type 
-      FROM public.rahkaran_accounts
-      WHERE code NOT LIKE '111005%' -- حذف موجودی بانکهای ریالی
-      AND code NOT LIKE '111001%' -- حذف صندوق
-      ORDER BY code ASC
-    `;
+         SELECT code, title, account_type 
+         FROM public.rahkaran_accounts
+         WHERE code NOT LIKE '111005%' -- حذف موجودی بانکهای ریالی
+         AND code NOT LIKE '111001%' -- حذف صندوق
+         ORDER BY code ASC
+       `;
 
     const { rows: accounts } = await pool.query(query);
 
@@ -746,64 +746,64 @@ export async function matchAccountByDescriptionAI(
       .map(acc => `- [${acc.code}] ${acc.title} (${acc.account_type})`)
       .join("\n");
 
-    // ---------------------------------------------------------
-    // اصلاح پرامپت: دستور صریح برای پیدا کردن طرف حساب
-    // ---------------------------------------------------------
-    const prompt = `
-    You are a Senior Accountant reconciling a Bank Statement.
-    YOUR TASK: Find the CONTRA ACCOUNT (طرف حساب) for this transaction.
 
-    INPUT:
-    - Description: "${description}"
-    - Counterparty: "${partyName}"
-
-    RULES:
-    1. 🚫 FORBIDDEN: Do NOT select "Bank Balance" or "Cash" (Self-referencing).
-    2. ✅ PRIORITY: If a Person/Company name matches "${partyName}", SELECT THEM immediately.
-    3. 💰 FEES: If it's a bank fee (کارمزد), select "Bank Service Expense" (هزینه کارمزد).
-    4. 🔄 TRANSFERS: If it's a transfer between our accounts, look for "Funds in Transit" (وجوه در راه) NOT "Bank Balance".
-
-    Available Candidates:
-    ${accountsList}
-
-    Return JSON ONLY: { "found": boolean, "code": "string", "reason": "brief reason" }
-    `;
-
-    // درخواست به مدل
+    // 2. درخواست از هوش مصنوعی برای انتخاب بهترین گزینه
     const response = await gpt5Client.chat.completions.create({
-      model: AI_MODELS.GPT5_MINI,
+      model: AI_MODELS.GPT5_MINI, // مدل سریع و ارزان
       messages: [
-        { role: "system", content: "Output valid JSON only." },
-        { role: "user", content: prompt }
+        {
+          role: "system",
+          content: `You are an expert accountant using the Iranian accounting system (Rahkaran).
+Your task is to match a transaction description to the MOST ACCURATE accounting code from the provided list.
+
+RULES:
+1. IGNORE payment methods like 'Satna', 'Paya', 'Havale' when choosing the account.
+2. Focus on the PERSON or COMPANY name in the description.
+3. NEVER return '111005' (Bank) if a specific person or company is mentioned in the text.
+4. '111005' is ONLY for internal transfers between our own bank accounts.
+1. Return JSON ONLY: { "found": boolean, "code": "string", "reason": "string" }
+2. If the transaction matches an account clearly (semantically or by keyword), set "found": true.
+3. If uncertain, set "found": false.
+4. Prioritize "Expense" accounts for withdrawals and "Revenue" accounts for deposits if context suggests.
+5. Pay attention to keywords like "حقوق" (Salary), "بیمه" (Insurance), "مالیات" (Tax), "کارمزد" (Fee).`
+        },
+        {
+          role: "user",
+          content: `Transaction Description: "${description}"
+Party/Name: "${partyName}"
+
+Available Accounts List:
+${accountsList}`
+        }
       ],
       response_format: { type: "json_object" },
       temperature: 0
-    });
+    })
 
-    const content = response.choices[0].message.content;
-    console.log("matchAccountByDescriptionAI", content)
-    const result = JSON.parse(content || "{}");
+    const content = response.choices[0].message.content as string
+    const result = JSON.parse(content || "{}")
 
     if (result.found && result.code) {
-      const matchedAccount = accounts.find(a => a.code === result.code);
+      const matchedAccount = accounts.find(a => a.code === result.code)
       if (matchedAccount) {
-        console.log(`🧠 Arvan AI Match Fixed: ${partyName} => ${matchedAccount.title} (${matchedAccount.code})`);
+        console.log(
+          `🧠 AI DB Match: ${description.substring(0, 20)}... => ${matchedAccount.title} (${matchedAccount.code})`
+        )
         return {
           type: matchedAccount.account_type as "SL" | "DL",
           code: matchedAccount.code,
           title: matchedAccount.title,
           source: "AI_DB"
-        };
+        }
       }
     }
 
-    return null;
-  } catch (e: any) {
-    console.error("❌ Arvan AI Account Matching Failed:", e.message);
-    return null;
+    return null
+  } catch (e) {
+    console.error("❌ AI Account Matching Failed:", e)
+    return null
   }
 }
-
 
 // ------------------------------------------------------------------
 // تابع اصلی قوانین هوشمند (ترکیبی: اول قوانین ثابت، بعد هوش مصنوعی دیتابیس)
@@ -901,30 +901,22 @@ export async function auditVoucherWithAI(data: {
     1. **EXCEPTION CODE 504600:**
        - If Selected Account Code is "504600", TREAT IT AS A VALID BANK. **APPROVE immediately**.
 
-
-    2. **SPECIAL CASE: PETTY CASH (TANKHAH):**
-       - If the Description contains "Amin Amin" or "Amin Nia" (امین امین‌نیا):
-       - These transactions are ALWAYS valid regardless of being "Deposit" (واریز) or "Withdrawal" (برداشت).
-       - If Selected Account Code is "000002" or Account Name contains "Amin Nia" -> **APPROVE IMMEDIATELY**.
-       - Reason: He is the Petty Cash Officer (تنخواه‌گردان) and can both receive and return funds.
-
-
-    3. **INTERNAL TRANSFERS (Jobran Rosob / Self-Transfer):**
+    2. **INTERNAL TRANSFERS (Jobran Rosob / Self-Transfer):**
        - IF Description explicitly says "Jobran Rosob" OR "Transfer to self/own account":
        - THEN Selected Account MUST be a BANK (Starts with "200...") OR Code "504600".
        - If it is a person/company in this specific context -> REJECT.
 
-    4. **SATNA / PAYA / HAVALE (Method of Payment):**
+    3. **SATNA / PAYA / HAVALE (Method of Payment):**
        - These words describe HOW money is sent.
        - It is **VALID** to send Satna/Paya to a Vendor, Person, or Company.
        - **DO NOT REJECT** just because description says "Satna" and account is not a bank. This was a previous error.
 
-    5. **FUZZY NAME MATCHING (Typos are OK):**
+    4. **FUZZY NAME MATCHING (Typos are OK):**
        - Ignore prefixes like "Sherkat", "Bazargani", "Aghaye".
        - Allow slight spelling differences (e.g., "Tehran Risman" == "Tehran Arisman").
        - If the core name sounds similar -> **APPROVE**.
        
-    6. **FEES & COMMISSIONS (SAFE PASS):**
+    5. **FEES & COMMISSIONS (SAFE PASS):**
         - If transaction is a Bank Fee (Commission/Aboman) and code is ~621105 -> **APPROVE**.
        - IF the Description mentions "Karmozd" (Commission), "Tambr" (Stamp), "Hazine" (Expense), "Aboman", "Sodoor".
        - OR IF "Selected Account" is "هزینه بانکی" (Bank Fee).
@@ -932,19 +924,7 @@ export async function auditVoucherWithAI(data: {
        - **ACTION: APPROVE IMMEDIATELY.**
        - **CRITICAL:** Do NOT reject if the Code is NULL or Account is "Unknown" or "Namoshakhas". 
        - REASON: Bank fees are general ledger expenses and often do not have a specific counterparty (DL) code. This is expected behavior.
-    7. **FEES & COMMISSIONS (SAFE PASS):**
-       - If "Karmozd" or "Bank Fee" is detected -> **APPROVE IMMEDIATELY**.
-       - Do NOT reject even if Code is NULL.
-    8. **DEPOSITS BY PERSONS (واریز توسط اشخاص):**
-       - It is VALID for a person (Vendor or Staff) to deposit money into the bank.
-       - **DO NOT REJECT** a person just because the description says "Varizi" (واریزی). 
-       - If the name in Description matches the Selected Account -> **APPROVE**.
-    // قانون جدید برای اولویت نام بر نوع تراکنش
-    9. **NAME OVERRIDES METHOD:**
-       - IF the Description contains a specific Person's name (e.g., Bahram Marjani) or a Company name (e.g., Bayan Tarh).
-       - AND the Selected Account matches that Name.
-       - **APPROVE IMMEDIATELY**, even if the method is "Satna", "Paya", or "Enteghali".
-       - DO NOT treat these as "Internal Transfers" (Bank-to-Bank) if a third-party name is present.
+       "If the selected account is a known Petty Cash Holder (e.g., Amin Amin Nia امین امین نیا , امین نیا), verify strictly against Petty Cash logic, permitting 'Person' accounts if they act as the treasurer."
     Output JSON ONLY: { "approved": boolean, "reason": "Short explanation" }
     `
 
@@ -980,38 +960,36 @@ export function generateCleanDescription(
   partyName: string,
   type: "deposit" | "withdrawal"
 ): string {
-  // ۱. اگر هر دو خالی بودند، برگردان پیش‌فرض
-  if (!rawDesc && (!partyName || partyName === "نامشخص")) {
-    return type === "deposit" ? "واریز وجه (نامشخص)" : "برداشت وجه (نامشخص)";
-  }
+  if (!rawDesc) return type === "deposit" ? "واریز وجه" : "برداشت وجه"
 
-  // ۲. تمیزکاری متن اصلی
-  let clean = (rawDesc || "")
-    .replace(/آپلود اولیه:.*\.pdf/gi, "")
+  // ۱. حذف عبارات سیستمی و نام فایل‌های آپلود شده
+  let clean = rawDesc
+    .replace(/آپلود اولیه:.*\.pdf/gi, "") // حذف نام فایل PDF
     .replace(/No Title/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/[۰-۹]+-[۰-۹]+-[۰-۹]+/g, "") // حذف تاریخ‌های فرمت شده اگر وسط متن باشند (اختیاری)
+    .replace(/\s+/g, " ") // تبدیل چند اسپیس به یک اسپیس
+    .trim()
 
-  const parts = clean.split(/[-–_،,\n]/).map(p => p.trim());
-  const uniqueParts = [...new Set(parts)].filter(p => p.length > 2);
+  // ۲. نرمال‌سازی و حذف عبارات تکراری
+  // جملات را با خط تیره (-)، ویرگول (،) یا خط جدید جدا می‌کنیم
+  const parts = clean.split(/[-–_،,\n]/).map(p => p.trim())
 
-  // ۳. هوشمندسازی شرح نهایی
-  let finalDesc = uniqueParts.join(" - ");
+  // استفاده از Set برای حذف جملات کاملاً تکراری
+  // فیلتر کردن بخش‌های خیلی کوتاه (کمتر از ۲ حرف)
+  const uniqueParts = [...new Set(parts)].filter(p => p.length > 2)
 
-  // اگر متن اصلی دیتای خاصی نداشت، از نام طرف حساب استفاده کن
+  // ۳. بازسازی متن نهایی
+  let finalDesc = uniqueParts.join(" - ")
+
+  // ۴. اگر متن خیلی کوتاه شد یا خالی شد، یک متن پیش‌فرض بساز
   if (!finalDesc || finalDesc.length < 3) {
-    const action = type === "deposit" ? "واریز از" : "پرداخت به";
+    const action = type === "deposit" ? "واریز از" : "واریز به"
+    // اگر طرف حساب مشخص است، اسمش را بگذار
     if (partyName && partyName !== "نامشخص") {
-      return `${action} ${partyName}`;
+      return `${action} ${partyName}`
     }
-    return type === "deposit" ? "واریز وجه" : "برداشت وجه";
+    return type === "deposit" ? "واریز وجه (نامشخص)" : "برداشت وجه (نامشخص)"
   }
 
-  // ۴. ترکیب نام طرف حساب با شرح (اختیاری - برای خوانایی بیشتر در سند حسابداری)
-  // این کار باعث می‌شود حتی اگر شرح تکراری باشد، نام طرف حساب آن را متمایز کند
-  if (partyName && partyName !== "نامشخص" && !finalDesc.includes(partyName)) {
-    return `${partyName} - ${finalDesc}`.substring(0, 450);
-  }
-
-  return finalDesc;
+  return finalDesc
 }
