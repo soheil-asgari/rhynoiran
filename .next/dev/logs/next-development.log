@@ -35,3 +35,21 @@
 [00:02:28.188] Server  LOG     🚩 STEP 2: Processing Item: حساب دریافتنی
 [00:02:35.823] Server  LOG     🚩 STEP 3: AI Description Done
 [00:02:35.824] Server  LOG     👤 Petty Cash Holder Detected: حساب دریافتنی
+[00:04:25.686] Server  LOG     ⚠️ Using SQL Fallback for: امین امین نیا نیا (Core: امین امین نیا نیا)
+[00:04:41.042] Server  LOG     🔍 SERVER IRAN SAYS: "{\"success\":false,\"Status\":\"Error\",\"ErrMsg\":\"Failed to connect to 192.168.20.4:1433 in 15000ms\",\"recordset\":[],\"meta\":{\"requestId\":\"ria1n\",\"duration\":\"15053ms\"}}"
+[00:04:41.271] Server  ERROR   🔥 FATAL SYSTEM ERROR: Error: Database Error
+[00:04:41.272] Server  ERROR   ❌ [DAILY VOUCHER ERROR]: "Database Error"
+[00:04:41.272] Server  ERROR   ❌ [deposit] Error on attempt 1: "Database Error"
+[00:04:41.273] Server  LOG     ⏳ Waiting 2s before next retry...
+[00:04:43.277] Server  LOG     🔄 [deposit] Retrying... Attempt 2/3
+[00:04:43.279] Server  LOG     🔄 [FINANCE_ACTION] submitDailyVoucher called. Input Date: 1404/11/18, Type: deposit
+[00:04:43.283] Server  LOG     📅 Converting date for search: 1404/11/18 -> 2026-02-07
+[00:04:43.758] Server  LOG     📤 [FINANCE_ACTION] Sending Payload to Rahkaran: "{\n  \"description\": \"سند تجمیعی واریز - مورخ 1404/11/18\",\n  \"mode\": \"deposit\",\n  \"totalAmount\": 90933113000,\n  \"date\": \"2026-02-07\",\n  \"workspaceId\": \"ec0c8548-6305-42fc-bfe6-189bd070f1ba\",\n  \"bankDLCode\": \"200036\",\n  \"items\": [\n    {\n      \"partyName\": \"حساب دریافتنی\",\n      \"amount\": 6912000000,\n      \"desc\": \"واریزی توسط امین امین\",\n      \"tracking\": \"NO-REF-6912000000-14041118-حسابدریا-cej56\"\n    },\n    {\n      \"partyName\": \"حساب دریافتنی\",\n      \"amount\": 21113000,\n      \"desc\": \"واریزی توسط امین امین\",\n      \"tracking\": \"NO-REF-21113000-14041118-حسابدریا-dq56c\"\n    },\n    {\n      \"partyName\": \"کنترل حساب بانک\",\n      \"amount\": 84000000000,\n      \"desc\": \"انتقالی از شماره حساب بنک ملی ۰۱۰۴۸۱۳۱۸۰۰۰۱\",\n      \"tracking\": \"NO-REF-84000000000-14041118-کنترلحسا-4soqo\"\n    }\n  ]\n}"
+[00:04:43.759] Server  LOG     
+---------------------------------------------------
+[00:04:43.760] Server  LOG     🚀 STARTING PIPELINE (ACCURATE ACCOUNTANT)
+[00:04:43.760] Server  LOG     ---------------------------------------------------
+[00:04:49.332] Server  LOG     🚩 STEP 1: Payload Received
+[00:04:49.332] Server  LOG     🚩 STEP 2: Processing Item: حساب دریافتنی
+[00:05:11.268] Server  LOG     🚩 STEP 3: AI Description Done
+[00:05:11.269] Server  LOG     👤 Petty Cash Holder Detected: حساب دریافتنی
